@@ -60,6 +60,14 @@ La preparación del código no crea por sí sola el proyecto Pages: hay que real
 
 ## Desarrollo y comprobaciones
 
+### Ficha y secuencia 360°
+
+La ficha usa un selector **Vista 360° / Fotos**, imagen sin deformar y panel crema/granate. Conserva las transiciones cinematográficas, galería ampliada, catálogo y formularios. En computadora el giro se controla únicamente con la barra o su teclado (flechas, Inicio/Fin); arrastrar la imagen no la gira. En celular se utiliza la misma barra.
+
+En **Administrar → Editar/Agregar vehículo → Vista 360° real**, cargar de 12 a 72 fotografías consecutivas del mismo vehículo que cubran una vuelta completa, idealmente 24–36 tomas con encuadre constante y espaciado angular uniforme. Nombrarlas `001`, `002`, etc.; revisar y ajustar el orden con Subir/Bajar, y confirmar la vuelta completa. El inicio y el final de la barra corresponden al mismo primer fotograma. El servidor valida formato, tamaño, cantidad, confirmación y duplicados; el administrador debe comprobar visualmente la identidad del vehículo y la cobertura completa.
+
+Límites: 5 MB por imagen y 25 MB en total por guardado, incluyendo las fotos de galería. Las secuencias se guardan en R2 y su orden en el JSON existente del vehículo en D1, con las mismas comprobaciones de revisión y sesión. Editar datos sin seleccionar una secuencia conserva la actual. Cargar una nueva conserva las fotos y los metadatos de la anterior; no elimina objetos previos de R2. Las fotos convencionales nunca se convierten automáticamente en 360°. Sin secuencia, se abre Fotos y se muestra explícitamente **Vista 360° no disponible**. No se requiere migrar ni reiniciar D1/R2.
+
 ```bash
 npm install
 npm test

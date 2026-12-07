@@ -121,7 +121,7 @@ async function writableDatabase(env) {
   return db;
 }
 
-export async function saveVehicle(env,vehicle,files,originalId) {
+export async function saveVehicle(env,vehicle,files,originalId,rotationFiles=[],rotationConfirmed=false) {
   const db=await writableDatabase(env);
   if (originalId && originalId!==vehicle.id) throw new StorageError("La referencia del vehículo no se puede cambiar.",400);
   const row=await db.prepare("SELECT data,version,active FROM vehicles WHERE id=?").bind(vehicle.id).first();
@@ -132,17 +132,27 @@ export async function saveVehicle(env,vehicle,files,originalId) {
   const existing=originalId?JSON.parse(row.data).images:[];
   if (vehicle.existingImages.some(url=>!existing.includes(url) || !validPhotoUrl(url))) throw new StorageError("Una de las fotos no pertenece a este vehículo.",400);
   if (files.length+vehicle.existingImages.length>20) throw new StorageError("Podés guardar hasta 20 fotos por vehículo.",400);
+  if (rotationFiles.length && (rotationFiles.length<12 || rotationFiles.length>72 || !rotationConfirmed)) throw new StorageError("La vista 360° requiere de 12 a 72 fotos ordenadas y confirmar que cubren una vuelta completa del mismo vehículo.",400);
   const buffers=[];
-  for(const file of files) {
+  for(const file of [...files,...rotationFiles]) {
     if (!(file instanceof File) || !TYPES[file.type] || file.size>5_000_000) throw new StorageError("Cada foto debe ser JPG, PNG, WebP o AVIF y pesar menos de 5 MB.",400);
     const bytes=new Uint8Array(await file.arrayBuffer());
     if(imageType(bytes)!==file.type) throw new StorageError("El contenido de la foto no coincide con su formato.",400);
     buffers.push(bytes);
   }
+  if(rotationFiles.length) {
+    const hashes=await Promise.all(buffers.slice(files.length).map(async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).join(',')));
+    if(new Set(hashes).size!==hashes.length) throw new StorageError("La secuencia 360° contiene fotos repetidas. Cargá tomas distintas de una vuelta completa.",400);
+  }
   const uploaded=[];
   try {
     for(const bytes of buffers) uploaded.push(await putPhoto(env,vehicle.id,bytes,crypto.randomUUID()));
-    const timestamp=new Date().toISOString(),saved={...vehicle,images:[...vehicle.existingImages,...uploaded],updatedAt:timestamp};
+    const previous=row?JSON.parse(row.data):{};
+    const timestamp=new Date().toISOString(),saved={...previous,...vehicle,images:[...vehicle.existingImages,...uploaded.slice(0,files.length)],updatedAt:timestamp};
+    if(rotationFiles.length) {
+      saved.rotation={kind:'photo-sequence',confirmed:true,frames:uploaded.slice(files.length)};
+      if(previous.rotation) saved.rotationHistory=[...(previous.rotationHistory||[]),previous.rotation];
+    }
     delete saved.existingImages;delete saved.revision;
     if(originalId) {
       const changed=await db.prepare("UPDATE vehicles SET data=?,version=version+1,updated_at=? WHERE id=? AND version=? AND active=1").bind(JSON.stringify(saved),timestamp,vehicle.id,Number(vehicle.revision)).run();

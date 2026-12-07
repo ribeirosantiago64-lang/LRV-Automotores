@@ -28,10 +28,12 @@ const mf=new Miniflare(convertV4MiniflareOptions({workers:[
 const request=(path,options={})=>mf.dispatchFetch(origin+path,options);
 let cookie;
 const auth=()=>({cookie,origin});
-const postVehicle=async (vehicle,photos=[],originalId='')=>{
+const postVehicle=async (vehicle,photos=[],originalId='',rotationPhotos=[],confirmed=false)=>{
   const form=new FormData();form.append('vehicle',JSON.stringify(vehicle));
   if(originalId)form.append('originalId',originalId);
   for(const photo of photos)form.append('photos',photo);
+  for(const photo of rotationPhotos)form.append('rotationPhotos',photo);
+  if(confirmed)form.append('rotationConfirmed','true');
   const encoded=new Request(origin+'/api/vehicles',{method:'POST',headers:auth(),body:form});
   return request('/api/vehicles',{method:'POST',headers:Object.fromEntries(encoded.headers),body:await encoded.arrayBuffer()});
 };
@@ -60,6 +62,8 @@ try{
   const resumed=await request('/api/storage/migrate',{method:'POST',headers:auth()});
   assert.equal(resumed.status,200);assert.equal((await resumed.json()).ready,true);
   const reads=githubReads;
+  // Showcase seeding has its own suite; isolate catalog storage from that background import.
+  await db.prepare("INSERT OR REPLACE INTO storage_meta VALUES ('showcase_seed_v1','1')").run();
   let catalog=await (await request('/api/vehicles')).json();
   assert.equal(catalog.length,3);assert.ok(catalog.every(v=>v.images.every(url=>url.startsWith('/media/vehicles/'))));
   assert.equal(githubReads,reads,'Ready catalog must not depend on GitHub');
@@ -87,6 +91,30 @@ try{
   assert.deepEqual(attempts.map(r=>r.status).sort(),[201,409]);
   const bucket=await mf.getR2Bucket('VEHICLE_PHOTOS','backend');
   assert.equal((await bucket.list({prefix:'vehicles/new-vehicle/'})).objects.length,2,'Failed save must clean up only its newly uploaded photo');
+  let spinVehicle=(await (await request('/api/vehicles')).json()).find(v=>v.id===saved.id);
+  const galleryBefore=[...spinVehicle.images];
+  const spinFiles=Array.from({length:12},(_,i)=>new File([png,new Uint8Array([i])],`frame-${String(i).padStart(3,'0')}.png`,{type:'image/png'}));
+  const spinInput=()=>({...spinVehicle,existingImages:spinVehicle.images});
+  assert.equal((await postVehicle(spinInput(),[],saved.id,spinFiles,false)).status,400,'Sequence requires explicit same-vehicle confirmation');
+  assert.equal((await postVehicle(spinInput(),[],saved.id,spinFiles.slice(0,11),true)).status,400,'Incomplete sequence is rejected');
+  assert.equal((await postVehicle(spinInput(),[],saved.id,Array(12).fill(spinFiles[0]),true)).status,400,'Repeated photos cannot simulate a sequence');
+  const spinSave=await postVehicle(spinInput(),[],saved.id,spinFiles,true);
+  assert.equal(spinSave.status,201);
+  spinVehicle=(await spinSave.json()).vehicle;
+  assert.equal(spinVehicle.rotation.frames.length,12);
+  assert.deepEqual(spinVehicle.images,galleryBefore,'360° uploads never replace gallery photos');
+  for(let i=0;i<12;i++)assert.deepEqual(Buffer.from(await (await request(spinVehicle.rotation.frames[i])).arrayBuffer()),Buffer.concat([png,Buffer.from([i])]),'Frame order survives D1/R2');
+  const retained=await postVehicle(spinInput(),[],saved.id);
+  assert.equal(retained.status,201);
+  const afterEdit=(await retained.json()).vehicle;
+  assert.deepEqual(afterEdit.rotation,spinVehicle.rotation,'Ordinary edits preserve the sequence');
+  const conflict=await postVehicle(spinInput(),[],saved.id,spinFiles,true);
+  assert.equal(conflict.status,409);
+  for(const url of spinVehicle.rotation.frames)assert.equal((await request(url)).status,200,'Conflicts retain prior R2 frames');
+  const replacement=await postVehicle({...afterEdit,existingImages:afterEdit.images},[],saved.id,spinFiles,true);
+  assert.equal(replacement.status,201);
+  assert.deepEqual((await replacement.json()).vehicle.rotationHistory,[spinVehicle.rotation],'A new sequence retains prior sequence metadata');
+  for(const url of spinVehicle.rotation.frames)assert.equal((await request(url)).status,200,'A new sequence retains prior R2 files');
   assert.equal((await request('/api/vehicles/'+saved.id,{method:'DELETE',headers:auth()})).status,200);
   assert.ok(!(await (await request('/api/vehicles')).json()).some(v=>v.id===saved.id));
   assert.equal((await request(saved.images[0])).status,200,'Archive must retain photos');

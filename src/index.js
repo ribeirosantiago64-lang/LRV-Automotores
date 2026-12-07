@@ -357,10 +357,11 @@ async function api(request, env, ctx) {
     catch{return responseJson({error:"No se pudo leer el formulario del vehículo."},400);}
     const vehicle = validateVehicle(JSON.parse(String(form.get("vehicle") || "{}")));
     const files = form.getAll("photos");
-    const uploadedBytes = files.reduce((total, file) => total + (file instanceof File ? file.size : 0), 0);
+    const rotationFiles = form.getAll("rotationPhotos");
+    const uploadedBytes = [...files,...rotationFiles].reduce((total, file) => total + (file instanceof File ? file.size : 0), 0);
     if (uploadedBytes > 25_000_000) return responseJson({ error: "Las fotos superan 25 MB en total" }, 413);
     if (!files.length && !vehicle.existingImages.length) return responseJson({ error: "Agregá al menos una foto" }, 400);
-    return responseJson(await saveVehicle(env, vehicle, files, cleanText(form.get("originalId"), 100)), 201);
+    return responseJson(await saveVehicle(env, vehicle, files, cleanText(form.get("originalId"), 100), rotationFiles, form.get("rotationConfirmed")==="true"), 201);
   }
   if (url.pathname.startsWith("/api/vehicles/") && request.method === "DELETE") {
     await archiveVehicle(env,decodeURIComponent(url.pathname.split("/").pop()));
