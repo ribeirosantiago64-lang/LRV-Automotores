@@ -3,7 +3,10 @@ const publicPages = {
   '/': {name:'inicio', title:'LRV Automotores | Tu próximo vehículo'},
   '/vehiculos': {name:'vehiculos', title:'Vehículos | LRV Automotores'},
   '/nosotros': {name:'nosotros', title:'Nosotros | LRV Automotores'},
-  '/contacto': {name:'contacto', title:'Contacto | LRV Automotores'}
+  '/contacto': {name:'contacto', title:'Contacto | LRV Automotores'},
+  '/financiacion': {name:'financiacion', title:'Financiación | LRV Automotores'},
+  '/vende-tu-usado': {name:'vende-tu-usado', title:'Vendé tu usado | LRV Automotores'},
+  '/preguntas-frecuentes': {name:'preguntas-frecuentes', title:'Preguntas frecuentes | LRV Automotores'}
 };
 let currentPage = location.pathname.replace(/\/$/, '') || '/';
 if (!publicPages[currentPage]) currentPage = '/vehiculos';
@@ -19,7 +22,7 @@ $('#recentSection').dataset.pageSection = 'inicio';
 $('#contacto').dataset.pageSection = 'contacto';
 $('.brand').href = '/';
 $('#mainNavigation').querySelectorAll('a').forEach(link => link.remove());
-$('#adminOpen').insertAdjacentHTML('beforebegin','<a href="/">Inicio</a><a href="/vehiculos">Vehículos</a><a href="/nosotros">Nosotros</a><a href="/contacto">Contacto</a>');
+$('#adminOpen').insertAdjacentHTML('beforebegin','<a href="/">Inicio</a><a href="/vehiculos">Vehículos</a><a href="/financiacion">Financiación</a><a href="/vende-tu-usado">Vendé tu usado</a><a href="/nosotros">Nosotros</a><a href="/preguntas-frecuentes">Preguntas frecuentes</a><a href="/contacto">Contacto</a>');
 $('.hero-actions a').href = '/vehiculos';
 $('#catalogo .section-heading h2').textContent = 'Todos los vehículos';
 $('#catalogo').insertAdjacentHTML('afterbegin','<div class="page-heading"><p class="eyebrow">El catálogo LRV</p><h1>Encontrá tu próximo vehículo.</h1><p>Explorá el stock, filtrá por lo que necesitás y compará tus opciones.</p></div>');
@@ -85,6 +88,6 @@ window.addEventListener('popstate',()=>{
   showPublicPage(publicPages[location.pathname]?location.pathname:'/',true); setMenu(false);
 });
 const pageRender = render;
-render = function() { pageRender(); paintFeatured(); showPublicPage(currentPage); };
+render = function() { pageRender(); paintFeatured(); updateFinanceVehicles(); showPublicPage(currentPage); };
 $('#helpResults').onclick = () => { $('#type').value=$('#helpUse').value; $('#budget').value=$('#helpBudget').value; render(); goToPage('/vehiculos'); };
-paintFeatured(); showPublicPage(currentPage);
+mountServicePages(); updateFinanceVehicles(); paintFeatured(); showPublicPage(currentPage);

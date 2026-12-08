@@ -6,9 +6,14 @@
 - `/vehiculos`: catálogo completo, filtros y comparación.
 - `/nosotros`: presentación y forma de atención.
 - `/contacto`: contacto directo y formulario que prepara una consulta en WhatsApp; el usuario confirma el envío allí.
+- `/financiacion`: consulta por vehículo, entrega y plazo deseado, sin cuotas ni tasas predefinidas; condiciones sujetas a confirmación.
+- `/vende-tu-usado`: datos del vehículo para consultar por venta o entrega como parte de pago, sujeta a evaluación.
+- `/preguntas-frecuentes`: respuestas sobre consultas, disponibilidad, financiación, usados, visitas y fotos 360°.
 - `/vehiculo/:id`: ficha individual con fotos, secuencia 360° cuando exista y formulario de consulta.
 
 Todas comparten menú y administración privada. Los enlaces se pueden abrir directamente y recargar; Atrás/Adelante conserva la navegación. Los antiguos enlaces `#catalogo` y `#contacto` conducen a las páginas correspondientes. Las rutas públicas se incluyen en el sitemap y tienen título y descripción propios. La separación reutiliza la aplicación y no modifica los datos del catálogo, D1 ni R2.
+
+Los formularios de Financiación y Vendé tu usado preparan mensajes para el WhatsApp existente de LRV. El visitante confirma el envío en WhatsApp; no se envían mensajes ni se promete aprobación, tasación o aceptación automáticas. Los datos de estos dos formularios no se guardan en D1 ni se incorporan al catálogo. Las solicitudes de las fichas conservan su flujo y almacenamiento actuales.
 
 ## Distribución del sistema
 

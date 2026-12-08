@@ -39,7 +39,7 @@ const postVehicle=async (vehicle,photos=[],originalId='',rotationPhotos=[],confi
   return request('/api/vehicles',{method:'POST',headers:Object.fromEntries(encoded.headers),body:await encoded.arrayBuffer()});
 };
 try{
-  for(const [path,title] of [['/','LRV Automotores | Tu próximo vehículo'],['/vehiculos','Vehículos | LRV Automotores'],['/nosotros','Nosotros | LRV Automotores'],['/contacto','Contacto | LRV Automotores']]) {
+  for(const [path,title] of [['/','LRV Automotores | Tu próximo vehículo'],['/vehiculos','Vehículos | LRV Automotores'],['/nosotros','Nosotros | LRV Automotores'],['/contacto','Contacto | LRV Automotores'],['/financiacion','Financiación | LRV Automotores'],['/vende-tu-usado','Vendé tu usado | LRV Automotores'],['/preguntas-frecuentes','Preguntas frecuentes | LRV Automotores']]) {
     const response=await request(path);assert.equal(response.status,200);assert.ok((await response.text()).includes(`<title>${title}</title>`),'Direct public pages have their own metadata');
   }
   const trailing=await request('/vehiculos/',{redirect:'manual'});assert.equal(trailing.status,301);assert.equal(trailing.headers.get('location'),origin+'/vehiculos');
@@ -127,7 +127,7 @@ try{
   assert.equal((await (await request('/api/storage/migrate',{method:'POST',headers:auth()})).json()).ready,true);
   assert.equal((await request('/api/vehicles',{method:'POST',body:new FormData()})).status,401);
   const pages={fetch:(url,options)=>mf.dispatchFetch(url,options)};
-  for(const path of ['/','/vehiculos','/nosotros','/contacto']) {
+  for(const path of ['/','/vehiculos','/nosotros','/contacto','/financiacion','/vende-tu-usado','/preguntas-frecuentes']) {
     const response=await pages.fetch('https://site.pages.dev'+path);assert.equal(response.status,200);assert.ok((await response.text()).includes('LRV Automotores'),'Pages proxy serves the public routes');
   }
   const pagesLogin=await pages.fetch('https://site.pages.dev/api/login',{method:'POST',headers:{origin:'https://site.pages.dev','content-type':'application/json'},body:JSON.stringify({password:'local-test-password'})});

@@ -379,12 +379,15 @@ export default {
       if (url.pathname === '/robots.txt') return new Response(`User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${url.origin}/sitemap.xml\n`,{headers:{'content-type':'text/plain'}});
       if (url.pathname === '/sitemap.xml') {
         const items=(await listVehicles(env,ctx)).filter(v=>!v.demo);
-        return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/','/vehiculos','/nosotros','/contacto'].map(path=>`<url><loc>${url.origin}${path}</loc></url>`).join('')}${items.map(v=>`<url><loc>${url.origin}/vehiculo/${encodeURIComponent(v.id)}</loc></url>`).join('')}</urlset>`,{headers:{'content-type':'application/xml'}});
+        return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/','/vehiculos','/nosotros','/contacto','/financiacion','/vende-tu-usado','/preguntas-frecuentes'].map(path=>`<url><loc>${url.origin}${path}</loc></url>`).join('')}${items.map(v=>`<url><loc>${url.origin}/vehiculo/${encodeURIComponent(v.id)}</loc></url>`).join('')}</urlset>`,{headers:{'content-type':'application/xml'}});
       }
       const publicPageMeta = {
         '/': ['LRV Automotores | Tu próximo vehículo', 'Descubrí vehículos, compará opciones y coordiná una visita con LRV Automotores en Montevideo, Uruguay.'],
         '/vehiculos': ['Vehículos | LRV Automotores', 'Explorá el catálogo de LRV Automotores: fotografías, precios, características y consultas por vehículo.'],
         '/nosotros': ['Nosotros | LRV Automotores', 'Conocé la propuesta de LRV Automotores: información de vehículos y atención personalizada para tu próximo auto.'],
+        '/financiacion': ['Financiación | LRV Automotores', 'Consultá alternativas de financiación para tu próximo vehículo. Condiciones sujetas a confirmación para cada caso.'],
+        '/vende-tu-usado': ['Vendé tu usado | LRV Automotores', 'Presentá los datos de tu vehículo para consultar por su venta o entrega como parte de pago, sujeta a evaluación.'],
+        '/preguntas-frecuentes': ['Preguntas frecuentes | LRV Automotores', 'Respuestas sobre el catálogo, financiación, usados, visitas y fotografías de LRV Automotores.'],
         '/contacto': ['Contacto | LRV Automotores', 'Escribí a LRV Automotores y coordiná una consulta o visita en Montevideo, Uruguay.']
       };
       const publicPath = url.pathname.replace(/\/$/, '') || '/';
