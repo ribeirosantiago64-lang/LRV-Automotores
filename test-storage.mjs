@@ -8,6 +8,7 @@ const legacy=Array.from({length:3},(_,i)=>({id:'legacy-'+i,brand:'Marca',model:'
 let rejectThird=true,githubReads=0;
 const mf=new Miniflare(convertV4MiniflareOptions({workers:[
   {name:'backend',modules:[{type:'ESModule',path:'src/index.js',contents:readFileSync('src/index.js','utf8')},{type:'ESModule',path:'src/storage.js',contents:readFileSync('src/storage.js','utf8')},{type:'ESModule',path:'src/showcase.js',contents:readFileSync('src/showcase.js','utf8')},{type:'ESModule',path:'src/showcase-data.js',contents:readFileSync('src/showcase-data.js','utf8')}],compatibilityDate:'2026-08-15',d1Databases:['INQUIRIES_DB'],r2Buckets:['VEHICLE_PHOTOS'],bindings:{ADMIN_PASSWORD:'local-test-password',SESSION_SECRET:'local-test-secret-only',GITHUB_OWNER:'test',GITHUB_REPO:'test',GITHUB_BRANCH:'main',GITHUB_TOKEN:'local'},
+    serviceBindings:{ASSETS:()=>new Response('<html><head><title>LRV</title><meta name="description" content="Original"></head><body>Shared application</body></html>',{headers:{'content-type':'text/html'}})},
     outboundService:request=>{
       assert.equal(request.method,'GET','Migration must never write GitHub');
       githubReads++;
@@ -38,6 +39,10 @@ const postVehicle=async (vehicle,photos=[],originalId='',rotationPhotos=[],confi
   return request('/api/vehicles',{method:'POST',headers:Object.fromEntries(encoded.headers),body:await encoded.arrayBuffer()});
 };
 try{
+  for(const [path,title] of [['/','LRV Automotores | Tu próximo vehículo'],['/vehiculos','Vehículos | LRV Automotores'],['/nosotros','Nosotros | LRV Automotores'],['/contacto','Contacto | LRV Automotores']]) {
+    const response=await request(path);assert.equal(response.status,200);assert.ok((await response.text()).includes(`<title>${title}</title>`),'Direct public pages have their own metadata');
+  }
+  const trailing=await request('/vehiculos/',{redirect:'manual'});assert.equal(trailing.status,301);assert.equal(trailing.headers.get('location'),origin+'/vehiculos');
   const db=await mf.getD1Database('INQUIRIES_DB','backend');
   await db.exec("CREATE TABLE inquiries (id TEXT PRIMARY KEY,created_at TEXT NOT NULL,vehicle_id TEXT NOT NULL,vehicle TEXT NOT NULL,price REAL NOT NULL,name TEXT NOT NULL,phone TEXT NOT NULL,email TEXT NOT NULL,message TEXT NOT NULL,channel TEXT NOT NULL,ip_hash TEXT NOT NULL);");
   await db.prepare("INSERT INTO inquiries VALUES (?,?,?,?,?,?,?,?,?,?,?)").bind('old-request','2026-09-01T10:00:00.000Z','legacy-0','Marca Modelo 0 2026',20000,'Cliente anterior','097135114','cliente@example.com','Consulta anterior','email','old-hash').run();
@@ -122,6 +127,9 @@ try{
   assert.equal((await (await request('/api/storage/migrate',{method:'POST',headers:auth()})).json()).ready,true);
   assert.equal((await request('/api/vehicles',{method:'POST',body:new FormData()})).status,401);
   const pages={fetch:(url,options)=>mf.dispatchFetch(url,options)};
+  for(const path of ['/','/vehiculos','/nosotros','/contacto']) {
+    const response=await pages.fetch('https://site.pages.dev'+path);assert.equal(response.status,200);assert.ok((await response.text()).includes('LRV Automotores'),'Pages proxy serves the public routes');
+  }
   const pagesLogin=await pages.fetch('https://site.pages.dev/api/login',{method:'POST',headers:{origin:'https://site.pages.dev','content-type':'application/json'},body:JSON.stringify({password:'local-test-password'})});
   assert.equal(pagesLogin.status,200,'Pages proxy must preserve same-origin authentication');
   const pagesCookie=pagesLogin.headers.get('set-cookie').split(';')[0];

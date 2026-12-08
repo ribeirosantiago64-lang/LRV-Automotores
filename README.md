@@ -1,5 +1,15 @@
 # LRV Automotores
 
+## Páginas públicas
+
+- `/`: Inicio, con presentación cinematográfica, hasta tres unidades reales del catálogo y orientación para elegir.
+- `/vehiculos`: catálogo completo, filtros y comparación.
+- `/nosotros`: presentación y forma de atención.
+- `/contacto`: contacto directo y formulario que prepara una consulta en WhatsApp; el usuario confirma el envío allí.
+- `/vehiculo/:id`: ficha individual con fotos, secuencia 360° cuando exista y formulario de consulta.
+
+Todas comparten menú y administración privada. Los enlaces se pueden abrir directamente y recargar; Atrás/Adelante conserva la navegación. Los antiguos enlaces `#catalogo` y `#contacto` conducen a las páginas correspondientes. Las rutas públicas se incluyen en el sitemap y tienen título y descripción propios. La separación reutiliza la aplicación y no modifica los datos del catálogo, D1 ni R2.
+
 ## Distribución del sistema
 
 | Servicio | Contenido |

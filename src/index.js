@@ -379,7 +379,22 @@ export default {
       if (url.pathname === '/robots.txt') return new Response(`User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${url.origin}/sitemap.xml\n`,{headers:{'content-type':'text/plain'}});
       if (url.pathname === '/sitemap.xml') {
         const items=(await listVehicles(env,ctx)).filter(v=>!v.demo);
-        return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${url.origin}/</loc></url>${items.map(v=>`<url><loc>${url.origin}/vehiculo/${encodeURIComponent(v.id)}</loc></url>`).join('')}</urlset>`,{headers:{'content-type':'application/xml'}});
+        return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/','/vehiculos','/nosotros','/contacto'].map(path=>`<url><loc>${url.origin}${path}</loc></url>`).join('')}${items.map(v=>`<url><loc>${url.origin}/vehiculo/${encodeURIComponent(v.id)}</loc></url>`).join('')}</urlset>`,{headers:{'content-type':'application/xml'}});
+      }
+      const publicPageMeta = {
+        '/': ['LRV Automotores | Tu próximo vehículo', 'Descubrí vehículos, compará opciones y coordiná una visita con LRV Automotores en Montevideo, Uruguay.'],
+        '/vehiculos': ['Vehículos | LRV Automotores', 'Explorá el catálogo de LRV Automotores: fotografías, precios, características y consultas por vehículo.'],
+        '/nosotros': ['Nosotros | LRV Automotores', 'Conocé la propuesta de LRV Automotores: información de vehículos y atención personalizada para tu próximo auto.'],
+        '/contacto': ['Contacto | LRV Automotores', 'Escribí a LRV Automotores y coordiná una consulta o visita en Montevideo, Uruguay.']
+      };
+      const publicPath = url.pathname.replace(/\/$/, '') || '/';
+      if (publicPageMeta[publicPath]) {
+        if (url.pathname !== publicPath) return Response.redirect(new URL(publicPath,url).href,301);
+        const [title,description] = publicPageMeta[publicPath];
+        const asset = await env.ASSETS.fetch(new Request(new URL('/',url),request));
+        return new HTMLRewriter().on('title',{element(e){e.setInnerContent(title);}})
+          .on('meta[name="description"]',{element(e){e.setAttribute('content',description);}})
+          .transform(asset);
       }
       if (url.pathname.startsWith('/vehiculo/')) {
         const vehicle=await getVehicle(env,url.pathname.split('/').pop(),listLegacyVehicles);
